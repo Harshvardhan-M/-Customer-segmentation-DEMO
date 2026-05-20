@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>Customer Segmentation</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f4f3ef;
+  --surface:#ffffff;
+  --surface2:#f0efe9;
+  --border:#e2e0d8;
+  --text:#1a1a18;
+  --muted:#7a7870;
+  --s1:#2d6a4f;--s1l:#d8f3dc;--s1m:#52b788;
+  --s2:#1d3557;--s2l:#d6e8f7;--s2m:#457b9d;
+  --s3:#9b2226;--s3l:#fde8e8;--s3m:#e63946;
+  --s4:#7b2d8b;--s4l:#f3e8f9;--s4m:#a855f7;
+  --s5:#b5450b;--s5l:#fef0e6;--s5m:#f4814a;
+}
+body{background:var(--bg);color:var(--text);font-family:'Space Grotesk',sans-serif;font-size:14px;min-height:100vh}
+
+/* LAYOUT */
+.topbar{background:var(--text);color:#f4f3ef;padding:14px 32px;display:flex;align-items:center;justify-content:space-between}
+.topbar-brand{font-size:16px;font-weight:700;letter-spacing:-.02em;display:flex;align-items:center;gap:10px}
+.brand-chip{background:#f4f3ef;color:var(--text);font-size:10px;font-weight:600;padding:3px 8px;border-radius:4px;letter-spacing:.06em;text-transform:uppercase}
+.topbar-meta{font-size:12px;color:rgba(244,243,239,.5);font-family:'JetBrains Mono',monospace}
+.container{max-width:1280px;margin:0 auto;padding:28px 32px}
+
+/* SECTION TITLES */
+.section-label{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600;margin-bottom:14px}
+
+/* SEGMENT CARDS */
+.seg-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:28px}
+.seg-card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:16px;cursor:pointer;transition:all .18s;position:relative;overflow:hidden}
+.seg-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--seg-color)}
+.seg-card.active{border-color:var(--seg-color);box-shadow:0 0 0 3px color-mix(in srgb,var(--seg-color) 15%,transparent)}
+.seg-card:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.08)}
+.seg-name{font-size:13px;font-weight:600;margin-bottom:4px}
+.seg-count{font-size:11px;color:var(--muted);margin-bottom:10px;font-family:'JetBrains Mono',monospace}
+.seg-value{font-size:22px;font-weight:700;letter-spacing:-.03em;color:var(--seg-color)}
+.seg-value-label{font-size:10px;color:var(--muted);margin-top:2px;text-transform:uppercase;letter-spacing:.05em}
+.seg-pill{display:inline-block;background:var(--seg-bg);color:var(--seg-color);font-size:10px;font-weight:600;padding:3px 8px;border-radius:20px;margin-top:8px}
+
+/* MAIN GRID */
+.main-grid{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:22px}
+.card-title{font-size:14px;font-weight:600;margin-bottom:4px}
+.card-sub{font-size:12px;color:var(--muted);margin-bottom:18px}
+
+/* SCATTER */
+#scatterWrap{position:relative;height:320px}
+
+/* RFM TABLE */
+.rfm-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:16px}
+.rfm-cell{background:var(--surface2);border-radius:8px;padding:12px 14px}
+.rfm-label{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin-bottom:4px}
+.rfm-val{font-size:18px;font-weight:700;letter-spacing:-.02em}
+.rfm-sub{font-size:11px;color:var(--muted);margin-top:2px}
+
+/* BEHAVIOR BARS */
+.behavior-row{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.behavior-label{font-size:12px;color:var(--muted);width:130px;flex-shrink:0}
+.behavior-track{flex:1;height:6px;background:var(--surface2);border-radius:4px;overflow:hidden}
+.behavior-fill{height:100%;border-radius:4px;transition:width .5s ease}
+.behavior-val{font-size:12px;font-weight:600;font-family:'JetBrains Mono',monospace;width:36px;text-align:right;flex-shrink:0}
+
+/* BOTTOM GRID */
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.chart-wrap{position:relative;height:200px}
+
+/* LEGEND */
+.dot-legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:12px}
+.dot-item{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer}
+.dot-swatch{width:10px;height:10px;border-radius:50%}
+
+/* PROFILE TAGS */
+.tag-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tag{background:var(--surface2);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11px;color:var(--muted);font-weight:500}
+
+/* AGE / CHANNEL TABLE */
+.mini-table{width:100%;font-size:12px;border-collapse:collapse}
+.mini-table td{padding:6px 4px;border-bottom:1px solid var(--border)}
+.mini-table tr:last-child td{border:none}
+.mini-table .bar-cell{width:80px}
+.mini-bar{height:4px;background:var(--border);border-radius:4px;margin-top:3px}
+.mini-fill{height:100%;border-radius:4px}
+
+@media(max-width:1024px){.seg-grid{grid-template-columns:repeat(3,1fr)}.main-grid{grid-template-columns:1fr}.bottom-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="9" r="3"/><circle cx="17" cy="5" r="2"/><circle cx="6" cy="17" r="2.5"/><circle cx="18" cy="16" r="3"/><line x1="11" y1="9" x2="15" y2="6"/><line x1="9" y1="12" x2="7" y2="15"/><line x1="13" y1="10" x2="16" y2="13"/></svg>
+    SegmentIQ
+    <span class="brand-chip">K-Means · n=5</span>
+  </div>
+  <div class="topbar-meta">n = 1,247 customers &nbsp;·&nbsp; 6-month window &nbsp;·&nbsp; Updated May 2025</div>
+</div>
+
+<div class="container">
+
+  <!-- SEGMENT CARDS -->
+  <div class="section-label">Customer Segments</div>
+  <div class="seg-grid" id="segCards"></div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+    <div class="card">
+      <div class="card-title">Cluster Map</div>
+      <div class="card-sub">RFM scatter · Recency vs Monetary value · bubble = frequency</div>
+      <div id="scatterWrap"><canvas id="scatterChart" role="img" aria-label="Scatter plot showing 5 customer segments by recency and monetary value">Customer segments scatter plot</canvas></div>
+      <div class="dot-legend" id="scatterLegend"></div>
+    </div>
+
+    <div class="card" id="profilePanel">
+      <!-- filled by JS -->
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-grid">
+    <div class="card">
+      <div class="card-title">Purchase Frequency</div>
+      <div class="card-sub">Avg orders per segment</div>
+      <div class="chart-wrap"><canvas id="freqChart" role="img" aria-label="Bar chart of purchase frequency by segment">Frequency data</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Age Distribution</div>
+      <div class="card-sub">Demographics by segment</div>
+      <div class="chart-wrap"><canvas id="ageChart" role="img" aria-label="Grouped bar chart of age groups per segment">Age distribution</canvas></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Preferred Channels</div>
+      <div class="card-sub">Where segments shop</div>
+      <div class="chart-wrap"><canvas id="channelChart" role="img" aria-label="Stacked bar chart of shopping channels per segment">Channel data</canvas></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ── SEGMENT DEFINITIONS ──────────────────────────────────────── */
+const SEGMENTS=[
+  {
+    id:0,name:'Champions',emoji:'🏆',
+    color:'var(--s1)',colorHex:'#52b788',bg:'var(--s1l)',dark:'var(--s1)',
+    count:198,pct:15.9,
+    avgRevenue:1840,avgOrders:9.2,avgRecency:8,
+    rfm:{r:95,f:92,m:96},
+    behaviors:{
+      'Repeat Purchase Rate':92,'Avg Basket Size':88,'Promo Sensitivity':34,
+      'Return Rate':8,'Mobile Usage':74,'Loyalty Score':97
+    },
+    ageGroups:[12,28,35,18,7],
+    channels:{Online:58,Store:22,App:20},
+    tags:['High LTV','Brand Advocates','Early Adopters','Low Churn'],
+    insight:'Your most valuable customers. Reward them with exclusive perks and early access.',
+    scatter:[{x:8,y:1840,r:18},{x:6,y:1620,r:15},{x:9,y:2100,r:20},{x:7,y:1740,r:16},{x:10,y:2300,r:22},{x:8,y:1950,r:17}]
+  },
+  {
+    id:1,name:'Loyal',emoji:'💛',
+    color:'var(--s2)',colorHex:'#457b9d',bg:'var(--s2l)',dark:'var(--s2)',
+    count:276,pct:22.1,
+    avgRevenue:940,avgOrders:6.1,avgRecency:18,
+    rfm:{r:78,f:80,m:74},
+    behaviors:{
+      'Repeat Purchase Rate':74,'Avg Basket Size':64,'Promo Sensitivity':55,
+      'Return Rate':14,'Mobile Usage':60,'Loyalty Score':78
+    },
+    ageGroups:[8,22,40,22,8],
+    channels:{Online:45,Store:35,App:20},
+    tags:['Steady Buyers','Category Loyal','Moderate LTV'],
+    insight:'Reliable buyers. Upsell with bundles and loyalty tiers to grow their spend.',
+    scatter:[{x:18,y:940,r:12},{x:22,y:860,r:11},{x:15,y:1050,r:13},{x:20,y:920,r:12},{x:17,y:970,r:12},{x:25,y:800,r:10},{x:19,y:1000,r:13}]
+  },
+  {
+    id:2,name:'At Risk',emoji:'⚠️',
+    color:'var(--s3)',colorHex:'#e63946',bg:'var(--s3l)',dark:'var(--s3)',
+    count:224,pct:18.0,
+    avgRevenue:720,avgOrders:3.4,avgRecency:55,
+    rfm:{r:32,f:44,m:60},
+    behaviors:{
+      'Repeat Purchase Rate':38,'Avg Basket Size':58,'Promo Sensitivity':72,
+      'Return Rate':24,'Mobile Usage':40,'Loyalty Score':29
+    },
+    ageGroups:[10,30,32,20,8],
+    channels:{Online:50,Store:38,App:12},
+    tags:['High Recency Gap','Price Sensitive','Re-engagement Needed'],
+    insight:'Previously active, now drifting. Trigger win-back campaigns with time-limited offers.',
+    scatter:[{x:55,y:720,r:9},{x:62,y:640,r:8},{x:48,y:800,r:10},{x:70,y:580,r:8},{x:58,y:700,r:9},{x:65,y:660,r:8}]
+  },
+  {
+    id:3,name:'New',emoji:'🌱',
+    color:'var(--s4)',colorHex:'#a855f7',bg:'var(--s4l)',dark:'var(--s4)',
+    count:312,pct:25.0,
+    avgRevenue:310,avgOrders:1.4,avgRecency:14,
+    rfm:{r:82,f:18,m:24},
+    behaviors:{
+      'Repeat Purchase Rate':22,'Avg Basket Size':42,'Promo Sensitivity':80,
+      'Return Rate':18,'Mobile Usage':84,'Loyalty Score':21
+    },
+    ageGroups:[22,38,24,12,4],
+    channels:{Online:30,Store:20,App:50},
+    tags:['First-time Buyers','Mobile-first','Conversion Focus'],
+    insight:'High recency, low frequency. Nurture with onboarding flows and second-purchase incentives.',
+    scatter:[{x:12,y:310,r:7},{x:18,y:260,r:6},{x:8,y:380,r:7},{x:15,y:290,r:6},{x:10,y:340,r:7},{x:20,y:240,r:6},{x:14,y:320,r:7}]
+  },
+  {
+    id:4,name:'Hibernating',emoji:'💤',
+    color:'var(--s5)',colorHex:'#f4814a',bg:'var(--s5l)',dark:'var(--s5)',
+    count:237,pct:19.0,
+    avgRevenue:480,avgOrders:2.1,avgRecency:110,
+    rfm:{r:12,f:28,m:42},
+    behaviors:{
+      'Repeat Purchase Rate':18,'Avg Basket Size':46,'Promo Sensitivity':88,
+      'Return Rate':30,'Mobile Usage':32,'Loyalty Score':14
+    },
+    ageGroups:[6,18,30,28,18],
+    channels:{Online:42,Store:48,App:10},
+    tags:['Lapsed','Discount Seekers','Low Priority'],
+    insight:'Long inactive. Reserve resources for highest LTV subset; suppress rest from paid channels.',
+    scatter:[{x:110,y:480,r:8},{x:125,y:380,r:7},{x:98,y:560,r:9},{x:135,y:340,r:7},{x:115,y:440,r:8},{x:140,y:300,r:6}]
+  }
+];
+
+const AGE_LABELS=['18–24','25–34','35–44','45–54','55+'];
+const TOTAL=SEGMENTS.reduce((s,g)=>s+g.count,0);
+let activeSegId=0;
+let charts={};
+
+/* ── RENDER SEGMENT CARDS ─────────────────────────────────────── */
+function renderCards(){
+  const wrap=document.getElementById('segCards');
+  wrap.innerHTML=SEGMENTS.map(s=>`
+    <div class="seg-card${s.id===activeSegId?' active':''}"
+      style="--seg-color:${s.colorHex};--seg-bg:${resolveVar(s.bg)}"
+      onclick="selectSegment(${s.id})">
+      <div class="seg-name">${s.emoji} ${s.name}</div>
+      <div class="seg-count">${s.count} customers · ${s.pct}%</div>
+      <div class="seg-value" style="color:${s.colorHex}">$${s.avgRevenue.toLocaleString()}</div>
+      <div class="seg-value-label">Avg. LTV</div>
+      <div class="seg-pill" style="background:${resolveVar(s.bg)};color:${s.colorHex}">
+        RFM ${((s.rfm.r+s.rfm.f+s.rfm.m)/3).toFixed(0)}/100
+      </div>
+    </div>`).join('');
+}
+
+function resolveVar(v){
+  const map={'var(--s1l)':'#d8f3dc','var(--s2l)':'#d6e8f7','var(--s3l)':'#fde8e8','var(--s4l)':'#f3e8f9','var(--s5l)':'#fef0e6'};
+  return map[v]||v;
+}
+
+/* ── RENDER PROFILE PANEL ─────────────────────────────────────── */
+function renderProfile(s){
+  const maxRev=Math.max(...SEGMENTS.map(x=>x.avgRevenue));
+  const panel=document.getElementById('profilePanel');
+  const behaviors=Object.entries(s.behaviors);
+  panel.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px">
+      <div class="card-title">${s.emoji} ${s.name} — Profile</div>
+      <span style="background:${resolveVar(s.bg)};color:${s.colorHex};font-size:11px;font-weight:600;padding:4px 10px;border-radius:20px">${s.pct}% of base</span>
+    </div>
+    <div class="card-sub" style="margin-bottom:14px">${s.insight}</div>
+
+    <div class="rfm-grid">
+      <div class="rfm-cell">
+        <div class="rfm-label">Recency Score</div>
+        <div class="rfm-val" style="color:${s.colorHex}">${s.rfm.r}</div>
+        <div class="rfm-sub">Avg ${s.avgRecency}d since last order</div>
+      </div>
+      <div class="rfm-cell">
+        <div class="rfm-label">Frequency Score</div>
+        <div class="rfm-val" style="color:${s.colorHex}">${s.rfm.f}</div>
+        <div class="rfm-sub">${s.avgOrders} orders avg</div>
+      </div>
+      <div class="rfm-cell">
+        <div class="rfm-label">Monetary Score</div>
+        <div class="rfm-val" style="color:${s.colorHex}">${s.rfm.m}</div>
+        <div class="rfm-sub">$${s.avgRevenue.toLocaleString()} avg LTV</div>
+      </div>
+    </div>
+
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin-bottom:10px">Behavioral Signals</div>
+    ${behaviors.map(([k,v])=>`
+    <div class="behavior-row">
+      <div class="behavior-label">${k}</div>
+      <div class="behavior-track"><div class="behavior-fill" style="width:${v}%;background:${s.colorHex}"></div></div>
+      <div class="behavior-val" style="color:${s.colorHex}">${v}%</div>
+    </div>`).join('')}
+
+    <div style="font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:600;margin:12px 0 6px">Segment Tags</div>
+    <div class="tag-list">${s.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+  `;
+}
+
+/* ── SCATTER CHART ─────────────────────────────────────────────── */
+function renderScatter(){
+  if(charts.scatter)charts.scatter.destroy();
+  const datasets=SEGMENTS.map(s=>({
+    label:s.name,
+    data:s.scatter.map(p=>({x:p.x,y:p.y,r:p.r})),
+    backgroundColor:s.colorHex+'99',
+    borderColor:s.colorHex,
+    borderWidth:s.id===activeSegId?2.5:1,
+    pointStyle:'circle'
+  }));
+  const ctx=document.getElementById('scatterChart').getContext('2d');
+  charts.scatter=new Chart(ctx,{
+    type:'bubble',
+    data:{datasets},
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a18',borderColor:'rgba(0,0,0,.15)',borderWidth:1,callbacks:{title:ctx=>`${ctx[0].dataset.label}`,label:ctx=>`Recency: ${ctx.raw.x}d  |  Revenue: $${ctx.raw.y.toLocaleString()}`}}},
+      scales:{
+        x:{title:{display:true,text:'Days Since Last Purchase (Recency)',color:'#7a7870',font:{size:11}},grid:{color:'rgba(0,0,0,.05)'},ticks:{color:'#7a7870',font:{size:11}},min:0,max:160,border:{display:false}},
+        y:{title:{display:true,text:'Avg Revenue ($)',color:'#7a7870',font:{size:11}},grid:{color:'rgba(0,0,0,.05)'},ticks:{color:'#7a7870',font:{size:11},callback:v=>'$'+v.toLocaleString()},min:0,max:2600,border:{display:false}}
+      }
+    }
+  });
+
+  const leg=document.getElementById('scatterLegend');
+  leg.innerHTML=SEGMENTS.map(s=>`<span class="dot-item" onclick="selectSegment(${s.id})"><span class="dot-swatch" style="background:${s.colorHex}"></span>${s.name}</span>`).join('');
+}
+
+/* ── FREQUENCY CHART ─────────────────────────────────────────── */
+function renderFreq(){
+  if(charts.freq)charts.freq.destroy();
+  const ctx=document.getElementById('freqChart').getContext('2d');
+  charts.freq=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:SEGMENTS.map(s=>s.name),
+      datasets:[{
+        label:'Avg Orders',
+        data:SEGMENTS.map(s=>s.avgOrders),
+        backgroundColor:SEGMENTS.map(s=>s.id===activeSegId?s.colorHex:s.colorHex+'55'),
+        borderRadius:6,borderSkipped:false
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a18',callbacks:{label:ctx=>` ${ctx.raw} orders`}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#7a7870',font:{size:10}},border:{display:false}},
+        y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{color:'#7a7870',font:{size:10}},border:{display:false}}
+      }
+    }
+  });
+}
+
+/* ── AGE CHART ───────────────────────────────────────────────── */
+function renderAge(){
+  if(charts.age)charts.age.destroy();
+  const colors=['#2d6a4f','#1d3557','#9b2226','#7b2d8b','#b5450b'];
+  const ctx=document.getElementById('ageChart').getContext('2d');
+  charts.age=new Chart(ctx,{
+    type:'bar',
+    data:{
+      labels:AGE_LABELS,
+      datasets:SEGMENTS.map((s,i)=>({
+        label:s.name,data:s.ageGroups,
+        backgroundColor:s.colorHex+(s.id===activeSegId?'dd':'55'),
+        borderRadius:3,borderSkipped:false,
+        stack:'s'+i
+      }))
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false},tooltip:{backgroundColor:'#1a1a18',callbacks:{label:ctx=>` ${ctx.dataset.label}: ${ctx.raw}%`}}},
+      scales:{
+        x:{grid:{display:false},ticks:{color:'#7a7870',font:{size:10}},border:{display:false}},
+        y:{grid:{color:'rgba(0,0,0,.05)'},ticks:{color:'#7a7870',font:{size:10},callback:v=>v+'%'},border:{display:false}}
+      }
+    }
+  });
+}
+
+/* ── CHANNEL CHART ───────────────────────────────────────────── */
+function renderChannel(){
+  if(charts.channel)charts.channel.destroy();
+  const seg=SEGMENTS[activeSegId];
+  const ctx=document.getElementById('channelChart').getContext('2d');
+  charts.channel=new Chart(ctx,{
+    type:'doughnut',
+    data:{
+      labels:Object.keys(seg.channels),
+      datasets:[{
+        data:Object.values(seg.channels),
+        backgroundColor:[seg.colorHex,seg.colorHex+'88',seg.colorHex+'44'],
+        borderColor:['#fff','#fff','#fff'],borderWidth:3,hoverBorderWidth:3
+      }]
+    },
+    options:{
+      responsive:true,maintainAspectRatio:false,cutout:'60%',
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#7a7870',font:{size:11},boxWidth:10,padding:12}},tooltip:{backgroundColor:'#1a1a18',callbacks:{label:ctx=>` ${ctx.label}: ${ctx.raw}%`}}}
+    }
+  });
+}
+
+/* ── SELECT SEGMENT ──────────────────────────────────────────── */
+function selectSegment(id){
+  activeSegId=id;
+  renderCards();
+  renderProfile(SEGMENTS[id]);
+  renderScatter();
+  renderFreq();
+  renderAge();
+  renderChannel();
+}
+
+/* ── INIT ─────────────────────────────────────────────────────── */
+renderCards();
+renderProfile(SEGMENTS[0]);
+renderScatter();
+renderFreq();
+renderAge();
+renderChannel();
+</script>
+</body>
+</html>
